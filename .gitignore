@@ -1,0 +1,14 @@
+# Default deny. New data paths require explicit review.
+*
+!/.gitignore
+!/README.md
+!/AGENTS.md
+!/CLAUDE.md
+!/SETUP.md
+!/scripts/
+!/scripts/*.mjs
+!/test/
+!/test/*.mjs
+!/data/
+!/data/applications.md
+!/data/pipeline.md
