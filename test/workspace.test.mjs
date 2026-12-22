@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -212,5 +213,40 @@ test(
       2,
     );
     console.log("Synthetic restored checkout", clone);
+    const seed = join(temp, "cloud"),
+      blank = join(temp, "cloud.git");
+    git(temp, "init", "--bare", "-b", "main", blank);
+    git(temp, "clone", "-q", blank, seed);
+    git(seed, "remote", "set-url", "origin", url);
+    const cloud = { FAKE_BARE: blank };
+    assert.equal(call(seed, "setup", ["seed", repo], cloud).storage, "ready");
+    const inline = join(dir, "career-ops");
+    // Convert only the disposable checkout to a populated inline installation.
+    const { renameSync } = fs;
+    renameSync(join(inline, ".career-ops-data"), join(temp, "old-pointer"));
+    copy(
+      join(clone, "data/applications.md"),
+      join(inline, "data/applications.md"),
+    );
+    const dry = call(seed, "migrate", [repo, inline], cloud);
+    assert.equal(
+      dry.files.find((f) => f.path === "data/applications.md").rows,
+      2,
+    );
+    call(seed, "migrate", [repo, inline, "--apply", dry.approval], cloud);
+    assert.equal(
+      JSON.parse(
+        execFileSync(process.execPath, ["doctor.mjs", "--json"], {
+          cwd: inline,
+          env,
+        }),
+      ).data_root,
+      seed,
+    );
+    assert.deepEqual(
+      read(join(seed, "data/applications.md")),
+      read(join(clone, "data/applications.md")),
+    );
+    console.log("Synthetic migration", seed);
   },
 );
