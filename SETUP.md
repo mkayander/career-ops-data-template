@@ -7,7 +7,7 @@ Use this guide with an agent that can run Git, Node 24, npm and GitHub CLI. Only
 Let REV be the full 40-character commit in the guide URL. If raw GitHub is inaccessible, use the same commit in Git. From a new, empty scratch folder run the following, substituting the actual hash for REV. Do not mix the public checkout with the private workspace.
 
 ```sh
-git clone --no-checkout --single-branch --branch workspace-template https://github.com/mkayander/huntscope.git installer
+git clone --no-checkout --single-branch --branch main https://github.com/mkayander/career-ops-data-template.git installer
 git -C installer checkout --detach REV
 git -C installer rev-parse HEAD
 ```
@@ -22,8 +22,8 @@ Check for an existing installation, tracker, overrides and personal files. Ask w
 
 ## 2. Choose one path
 
-- **Fresh.** In an empty directory outside the installer, run `node "$S/setup.mjs" init OWNER/REPO`. Default to the user's authenticated personal account and an unused career-ops-data name. The initial push contains only clean starter files. Never overwrite an existing destination.
-- **Cloud agent needs a repo first.** Have the user create a private GitHub repository with no README, license or ignore file. Clone it on an unborn main branch. From the empty checkout run `node "$S/setup.mjs" seed OWNER/REPO`. If the agent host needs a commit first, run this step on a trusted local machine with GitHub access. Then open the initialized private repo on the host.
+- **Fresh.** In an empty directory outside the installer, run `node "$S/setup.mjs" init OWNER/REPO`. Confirm creation before running init. Default to the user's authenticated personal account and an unused career-ops-data name. The initial push contains only clean starter files. Never overwrite an existing destination.
+- **Cloud agent needs a repo first.** Use [Create private workspace](https://github.com/mkayander/career-ops-data-template/generate). Select **Private** before creating it. Verify the destination and visibility, open the generated repository in the agent and follow **Returning** below with the same prompt. If the user already has an empty private checkout on an unborn main branch, use `node "$S/setup.mjs" seed OWNER/REPO` there instead. Never seed a generated repository.
 - **Returning or generated from a template.** Clone the trusted private companion or use its existing checkout. Verify local changes and the intended branch before updating. Fast-forward only when safe. Run `node "$S/setup.mjs" restore OWNER/REPO`. Rerunning restores missing tools. If a tooling checkout is modified or incompatible, preserve it for review before replacing it.
 - **Existing inline installation.** For viewing only, open the folder directly. For persistence first initialize a separate private companion and follow Migration below before personalization. If the old checkout already points to an external root, use that existing workspace or stop for review. Do not create a second tracker silently.
 

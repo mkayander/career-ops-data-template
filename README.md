@@ -13,3 +13,5 @@ The helper saves the tracker and pipeline by default. To resume personalization 
 ## Development
 
 Use Node 24, Git, npm and authenticated GitHub CLI on a POSIX host. Run `node --test test/*.mjs`. For the network integration suite, run `TEST_UPSTREAM=1 node --test test/*.mjs` from the clean public installer checkout. Tests use disposable Git remotes and simulated GitHub responses. The integration case also downloads the real upstream release and dependencies. See SETUP.md for recovery and migration.
+
+If your agent requires a repository, [create a workspace from the template](https://github.com/mkayander/career-ops-data-template/generate), choose **Private**, then paste the Huntscope prompt in its checkout. Skip creation if you already have a workspace.
