@@ -170,11 +170,11 @@ test("migration preview, conflict, preservation, recovery and repeat", () => {
 });
 
 test(
-  "real upstream import, two checkouts, pinned restore and second save",
+  "interrupted initial push retries the original starter exactly once",
   { skip: !process.env.TEST_UPSTREAM },
   () => {
-    const dir = join(temp, "initial");
-    const freshBare = join(temp, "initial.git");
+    const dir = join(temp, "retry");
+    const freshBare = join(temp, "retry.git");
     git(temp, "init", "--bare", "-b", "main", freshBare);
     mkdirSync(dir);
     const opts = { FAKE_BARE: freshBare };
@@ -196,6 +196,22 @@ test(
     assert.equal(git(freshBare, "rev-parse", "main"), starter);
     assert.equal(git(dir, "rev-parse", "@{u}"), starter);
     call(dir, "setup", ["seed", repo], opts, true);
+    assert.equal(installation.storage, "ready");
+    assert.equal(installation.onboardingNeeded, true);
+  },
+);
+
+test(
+  "real upstream import, two checkouts, pinned restore and second save",
+  { skip: !process.env.TEST_UPSTREAM },
+  () => {
+    const dir = join(temp, "initial");
+    const freshBare = join(temp, "initial.git");
+    git(temp, "init", "--bare", "-b", "main", freshBare);
+    mkdirSync(dir);
+    const opts = { FAKE_BARE: freshBare };
+    const execute = (cwd, script, ...args) => call(cwd, script, args, opts);
+    const installation = execute(dir, "setup", "init", repo);
     assert.equal(installation.storage, "ready");
     assert.equal(installation.onboardingNeeded, true);
     const job = (where, id) => {
