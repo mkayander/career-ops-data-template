@@ -88,6 +88,18 @@ test("rejects unknown visibility, wrong owner, push URL and overrides", () => {
   git(dir, "remote", "set-url", "--push", "origin", "https://example.org");
   call(dir, "sync", ["preview", repo], {}, true);
 });
+test("seed refuses a lookalike initial commit with different files", () => {
+  const dir = fresh("lookalike");
+  const empty = join(temp, "lookalike.git");
+  git(temp, "init", "--bare", "-b", "main", empty);
+  git(dir, "commit", "--amend", "-m", "Initialize empty Career Ops workspace");
+  assert.match(
+    call(dir, "setup", ["seed", repo], { FAKE_BARE: empty }, true).error,
+    /Unexpected starter content/,
+  );
+  assert.equal(git(empty, "branch", "--list"), "");
+});
+
 test("privacy, changed preview, interrupted push, restore, branch and divergence", () => {
   const dir = fresh("a");
   git(dir, "push", bare, "main");
@@ -113,7 +125,10 @@ test("privacy, changed preview, interrupted push, restore, branch and divergence
     );
   save({ FAIL_PUSH: "1" }, true);
   assert.equal(sync("status").state, "unconfirmed");
+  const checkpoint = git(dir, "rev-parse", "HEAD");
   assert.equal(save().state, "default-branch-verified");
+  assert.deepEqual(save().paths, []);
+  assert.equal(git(bare, "rev-parse", "main"), checkpoint);
   const second = join(temp, "second");
   git(temp, "clone", "-q", bare, second);
   assert.equal(read(join(second, "data/applications.md"), "utf8"), "Changed");
@@ -164,7 +179,23 @@ test(
     mkdirSync(dir);
     const opts = { FAKE_BARE: freshBare };
     const execute = (cwd, script, ...args) => call(cwd, script, args, opts);
-    const installation = execute(dir, "setup", "init", repo);
+    call(dir, "setup", ["init", repo], { ...opts, FAIL_PUSH: "1" }, true);
+    const starter = git(dir, "rev-parse", "HEAD");
+    assert.equal(git(freshBare, "branch", "--list"), "");
+    assert.match(
+      call(dir, "setup", ["restore", repo], opts, true).error,
+      /retry seed/,
+    );
+    const tracker = join(dir, "data/applications.md");
+    const original = read(tracker);
+    write(tracker, "Synthetic edit");
+    call(dir, "setup", ["seed", repo], opts, true);
+    assert.equal(git(freshBare, "branch", "--list"), "");
+    write(tracker, original);
+    const installation = execute(dir, "setup", "seed", repo);
+    assert.equal(git(freshBare, "rev-parse", "main"), starter);
+    assert.equal(git(dir, "rev-parse", "@{u}"), starter);
+    call(dir, "setup", ["seed", repo], opts, true);
     assert.equal(installation.storage, "ready");
     assert.equal(installation.onboardingNeeded, true);
     const job = (where, id) => {
