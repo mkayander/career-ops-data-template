@@ -54,10 +54,24 @@ main(([action, name]) => {
       "Use an unmodified, pinned template",
     );
     const { readdirSync } = fs;
-    check(
-      !readdirSync(root).filter((p) => p !== ".git").length,
-      "Choose an empty directory",
-    );
+    const retry =
+      action === "seed" && !!git("rev-list", "--all", "--max-count=1");
+    const message = "Initialize empty Career Ops workspace";
+    if (retry) {
+      check(
+        !git("status", "--porcelain") &&
+          git("rev-list", "--parents", "-1", "HEAD") ===
+            git("rev-parse", "HEAD") &&
+          git("log", "-1", "--format=%B") === message,
+        "Retry only an unchanged initial commit from this installer. Preserve local changes for review.",
+      );
+    } else {
+      check(
+        !readdirSync(root).filter((p) => p !== ".git").length &&
+          (action !== "seed" || !git("ls-files")),
+        "Choose an empty directory with no staged files",
+      );
+    }
     check(
       run("git", ["var", "GIT_AUTHOR_IDENT"]) &&
         run("git", ["var", "GIT_COMMITTER_IDENT"]),
@@ -91,22 +105,35 @@ main(([action, name]) => {
       git("symbolic-ref", "--short", "HEAD") === "main",
       "Use main for the initial branch",
     );
-    for (const p of paths) {
-      const file = regular(root, p);
-      mkdirSync(join(file, ".."), { recursive: true });
-      writeFileSync(file, readFileSync(regular(base, p)), { flag: "wx" });
+    if (!retry) {
+      for (const p of paths) {
+        const file = regular(root, p);
+        mkdirSync(join(file, ".."), { recursive: true });
+        writeFileSync(file, readFileSync(regular(base, p)), { flag: "wx" });
+      }
+      git("add", "--", ...paths);
+      git("commit", "-m", message);
     }
-    git("add", "--", ...paths);
-    git("commit", "-m", "Initialize empty Career Ops workspace");
+    const commit = git("rev-parse", "HEAD");
+    check(
+      git("rev-parse", "HEAD^{tree}") ===
+        run("git", ["rev-parse", "HEAD^{tree}"], base),
+      "Unexpected starter content. Inspect before publishing.",
+    );
     workspace(name);
-    git("push", "-u", "origin", "main");
+    git("push", "--no-follow-tags", "origin", commit + ":refs/heads/main");
     check(
       git("ls-remote", "origin", "refs/heads/main").split(/\s/)[0] ===
-        git("rev-parse", "HEAD"),
+        commit,
       "Initial push unconfirmed",
     );
+    git("branch", "--set-upstream-to=origin/main", "main");
   }
-  workspace(name);
+  const branch = workspace(name);
+  check(
+    git("ls-remote", "origin", "refs/heads/" + branch),
+    "Missing remote default branch. For an interrupted initial push, review the starter and retry seed.",
+  );
   for (const p of trackers)
     check(
       exists(regular(root, p)),

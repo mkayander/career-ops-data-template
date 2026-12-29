@@ -27,6 +27,8 @@ Check for an existing installation, tracker, overrides and personal files. Ask w
 - **Returning or generated from a template.** Clone the trusted private companion or use its existing checkout. Verify local changes and the intended branch before updating. Fast-forward only when safe. Run `node "$S/setup.mjs" restore OWNER/REPO`. Rerunning restores missing tools. If a tooling checkout is modified or incompatible, preserve it for review before replacing it.
 - **Existing inline installation.** For viewing only, open the folder directly. For persistence first initialize a separate private companion and follow Migration below before personalization. If the old checkout already points to an external root, use that existing workspace or stop for review. Do not create a second tracker silently.
 
+If the first push was interrupted, check the private remote before retrying. If main already contains the expected commit, use restore. If the remote has no branches, review the local starter and rerun `node "$S/setup.mjs" seed OWNER/REPO` with the same installer. It accepts an unchanged initial starter commit without creating another repository or commit. Preserve any unexpected local changes for review.
+
 Verify `node "$S/doctor.mjs" OWNER/REPO`. Require storage ready and the expected data root. The tooling is Career Ops v2.0.0 at 540be9dd85a55de85a0855c60cbfeefb35552bab. npm resolves its dependencies at installation. Missing profile fields are normal on first use. Follow career-ops/AGENTS.md and upstream onboarding from inside career-ops/. Install browser dependencies only when required. Never submit an application as part of setup.
 
 ## 3. Preview and save
